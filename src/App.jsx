@@ -10,8 +10,8 @@ const DEFAULT_CONFIG = {
   photoDataUrl: "/photo1.jpg",
   photos: ["/photo1.jpg"],
   projectExtraPhotos: ["/photo2.jpg"],
-  telegramBotToken: "", // Bot Tokeningizni shu qo'shtirnoq ichiga yozing
-  telegramChatId: "", // Chat ID raqamingizni shu qo'shtirnoq ichiga yozing
+  telegramBotToken: "9098655115:AAE_c9_Qd89FquvDd13-Nrgu3eMEFpALgDA", // Bot Tokeningizni shu qo'shtirnoq ichiga yozing
+  telegramChatId: "5830675049", // Chat ID raqamingizni shu qo'shtirnoq ichiga yozing
 };
 
 const STORAGE_KEY = "romantic_stardust_config_v4_ddmmyyyy_sha256";
