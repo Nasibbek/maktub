@@ -7,11 +7,12 @@ const DEFAULT_CONFIG = {
   secretDate: "17.09.2009",
   letterText:
     "Yangi olamga xush kelibsan! ✨\n\nTo‘g‘risi, bizning tariximizni biror kishi kuzatganida, ehtimol, serial deb o‘ylardi. Faqat janrini aniqlash qiyin: romantikami, dramami yoki ba’zida komediyami? 😂\n\nBir qarasam, hammasi yaxshi. Keyin jimlik. Keyin yana nimadir. Bloklash, blokdan chiqarish, profil rasmlari, sirli postlar... Telegramning o‘zi ham bizdan charchagandir. 😂\n\nEsingdami, bir paytlar kelajak haqida gaplashganmiz. Qora atirgul, katta rejalar va juda ko‘p xayollar... O‘ylab qarasam, ikkalamiz ham ba’zan o‘zimizni tushunish uchun alohida qo‘llanmaga muhtoj bo‘lganmiz.\n\nLekin, bu sahifa o‘tmishni qayta boshlash uchun yaratilmagan. Bu safar hammasi boshqachadir. Bu eski olamning davomi emas, balki mutlaqo yangi bir olam.\n\nO‘tmishdagi voqealarni yomon xotira deb hisoblamiman. Kulgan paytlarimiz ham, jiddiy suhbatlarimiz ham, tushunmovchiliklarimiz ham o‘ziga yarasha tarix. Ammo hayot faqat ortga qarab yashash uchun berilmagan.\n\nHozir men kod yozaman, o‘qiyman, o‘z ustimda ishlayman. Sen ham o‘z yo‘lingdasan. Har kimning oldida hali yozilmagan sahifalar bor.\n\nShuning uchun bu xat sendan javob talab qilmaydi. Hech qanday va’da, izoh yoki qaror ham kerak emas. Shunchaki, yangi olamni bemalol kezib chiqishingni, ayrim joylarida kulishingni va bu safar hammasini ortiqcha tahlil qilmasligingni istadim. 😂\n\nXullas, xush kelibsan! Bu olamda hamma narsa hali oldinda. Uni qanday kashf etishing esa o‘zingga bog‘liq.\n\nAgar shu joyigacha o‘qigan bo‘lsang, demak, bugun hech bo‘lmaganda bitta sirli postni guvohi bo'lding. 😂\n\nO‘zingni ehtiyot qil. Seni yaxshi ko'raman (har kuni aytolmasamda o'zim qila oladigan narsalar bilan ko'rsatishga harakat qilaman) :)",
- photoDataUrl: "/photo1.jpg",
+  photoDataUrl: "/photo1.jpg",
   photos: ["/photo1.jpg"],
   projectExtraPhotos: ["/photo2.jpg", "/photo3.jpg", "/photo4.jpg", "/photo6.jpg"],
   telegramBotToken: "9098655115:AAE_c9_Qd89FquvDd13-Nrgu3eMEFpALgDA", // Bot Tokeningizni shu qo'shtirnoq ichiga yozing
   telegramChatId: "5830675049", // Chat ID raqamingizni shu qo'shtirnoq ichiga yozing
+
 };
 
 const STORAGE_KEY = "romantic_stardust_config_v4_ddmmyyyy_sha256";
@@ -700,12 +701,14 @@ export default function App() {
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, width < 640 ? 1.5 : 2);
+    let isMobile = width < 640;
+    let dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.75);
 
     const pointer = { x: -9999, y: -9999, active: false };
 
-    const BASE_PARTICLE_COUNT = width < 640 ? 48000 : 72000;
-    const PORTRAIT_PARTICLE_COUNT = width < 640 ? 150000 : 200000;
+    // Mobil qurilmalarda qotib qolmaslik uchun optimal zarrachalar soni
+    const BASE_PARTICLE_COUNT = isMobile ? 24000 : 56000;
+    const PORTRAIT_PARTICLE_COUNT = isMobile ? 62000 : 140000;
     const PARTICLE_COUNT = PORTRAIT_PARTICLE_COUNT;
     let activeParticleCount = BASE_PARTICLE_COUNT;
     let targetActiveParticleCount = BASE_PARTICLE_COUNT;
@@ -733,7 +736,7 @@ export default function App() {
 
     function initBackgroundStars() {
       bgStars = [];
-      const starCount = Math.min(85, Math.floor((width * height) / 9000));
+      const starCount = Math.min(isMobile ? 45 : 85, Math.floor((width * height) / 9500));
       for (let i = 0; i < starCount; i++) {
         bgStars.push({
           x: Math.random() * width,
@@ -857,19 +860,19 @@ export default function App() {
     }
 
     function fillLetterSheetTargets() {
-      const isMobile = width < 640;
+      const mobileNow = width < 640;
       const cx = width * 0.5;
-      const top = isMobile ? 54 : 58;
+      const top = mobileNow ? 54 : 58;
 
-      const sheetW = isMobile ? Math.min(width * 0.94, 460) : Math.min(width * 0.9, 530);
-      const visibleH = isMobile ? height - 190 : height - 212;
+      const sheetW = mobileNow ? Math.min(width * 0.94, 460) : Math.min(width * 0.9, 530);
+      const visibleH = mobileNow ? height - 190 : height - 212;
       const measuredExtra =
         letterTextRef.current && letterTextRef.current.scrollHeight > letterTextRef.current.clientHeight
           ? letterTextRef.current.scrollHeight - letterTextRef.current.clientHeight
-          : isMobile
+          : mobileNow
           ? 290
           : 230;
-      const sheetH = Math.max(visibleH + measuredExtra + 36, isMobile ? 780 : 750);
+      const sheetH = Math.max(visibleH + measuredExtra + 36, mobileNow ? 780 : 750);
       const cy = top + sheetH * 0.5;
       const left = cx - sheetW * 0.5;
       const right = cx + sheetW * 0.5;
@@ -1017,6 +1020,7 @@ export default function App() {
         return;
       }
 
+      const mobileNow = width < 640;
       const maxDisplayW = Math.min(width * 0.88, 440);
       const maxDisplayH = Math.min(height * 0.76, 520);
 
@@ -1031,8 +1035,16 @@ export default function App() {
         targetW = targetH * imgRatio;
       }
 
-      const sampleW = Math.max(360, Math.min(640, Math.floor(targetW * 2.1)));
-      const sampleH = Math.max(360, Math.min(720, Math.floor(targetH * 2.1)));
+      const sampleCapW = mobileNow ? 320 : 540;
+      const sampleCapH = mobileNow ? 380 : 640;
+      const sampleW = Math.max(
+        220,
+        Math.min(sampleCapW, Math.floor(targetW * (mobileNow ? 1.25 : 1.8)))
+      );
+      const sampleH = Math.max(
+        240,
+        Math.min(sampleCapH, Math.floor(targetH * (mobileNow ? 1.25 : 1.8)))
+      );
       offCanvas.width = sampleW;
       offCanvas.height = sampleH;
 
@@ -1186,10 +1198,11 @@ export default function App() {
     function resizeCanvas() {
       width = window.innerWidth;
       height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      isMobile = width < 640;
+      dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.75);
 
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       initBackgroundStars();
@@ -1202,8 +1215,10 @@ export default function App() {
 
     width = window.innerWidth;
     height = window.innerHeight;
-    canvas.width = width * dpr;
-    canvas.height = height * dpr;
+    isMobile = width < 640;
+    dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.75);
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     initBackgroundStars();
@@ -1217,9 +1232,10 @@ export default function App() {
       ctx.fillRect(0, 0, width, height);
 
       const nowMs = performance.now();
-      if (activeParticleCount < targetActiveParticleCount && nowMs - lastRampTime >= 16) {
+      if (activeParticleCount < targetActiveParticleCount && nowMs - lastRampTime >= 24) {
         lastRampTime = nowMs;
-        activeParticleCount = Math.min(targetActiveParticleCount, activeParticleCount + 18000);
+        const rampStep = isMobile ? 9000 : 18000;
+        activeParticleCount = Math.min(targetActiveParticleCount, activeParticleCount + rampStep);
       }
 
       const time = nowMs * 0.002;
@@ -1292,7 +1308,18 @@ export default function App() {
 
         ctx.fillStyle = COLOR_BUCKETS[b];
         const list = bucketLists[b];
-        const stepStride = stageRef.current === "PORTRAIT" ? 1 : count > 24000 ? 2 : 1;
+        const stepStride =
+          stageRef.current === "PORTRAIT"
+            ? isMobile && count > 24000
+              ? 2
+              : 1
+            : isMobile
+            ? count > 9000
+              ? 2
+              : 1
+            : count > 26000
+            ? 2
+            : 1;
 
         for (let j = 0; j < count; j += stepStride) {
           const idx = list[j];
