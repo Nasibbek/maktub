@@ -7,7 +7,7 @@ const DEFAULT_CONFIG = {
   secretDate: "17.09.2009",
   letterText:
     "Yangi olamga xush kelibsan! ✨\n\nTo‘g‘risi, bizning tariximizni biror kishi kuzatganida, ehtimol, serial deb o‘ylardi. Faqat janrini aniqlash qiyin: romantikami, dramami yoki ba’zida komediyami? 😂\n\nBir qarasam, hammasi yaxshi. Keyin jimlik. Keyin yana nimadir. Bloklash, blokdan chiqarish, profil rasmlari, sirli postlar... Telegramning o‘zi ham bizdan charchagandir. 😂\n\nEsingdami, bir paytlar kelajak haqida gaplashganmiz. Qora atirgul, katta rejalar va juda ko‘p xayollar... O‘ylab qarasam, ikkalamiz ham ba’zan o‘zimizni tushunish uchun alohida qo‘llanmaga muhtoj bo‘lganmiz.\n\nLekin, bu sahifa o‘tmishni qayta boshlash uchun yaratilmagan. Bu safar hammasi boshqachadir. Bu eski olamning davomi emas, balki mutlaqo yangi bir olam.\n\nO‘tmishdagi voqealarni yomon xotira deb hisoblamiman. Kulgan paytlarimiz ham, jiddiy suhbatlarimiz ham, tushunmovchiliklarimiz ham o‘ziga yarasha tarix. Ammo hayot faqat ortga qarab yashash uchun berilmagan.\n\nHozir men kod yozaman, o‘qiyman, o‘z ustimda ishlayman. Sen ham o‘z yo‘lingdasan. Har kimning oldida hali yozilmagan sahifalar bor.\n\nShuning uchun bu xat sendan javob talab qilmaydi. Hech qanday va’da, izoh yoki qaror ham kerak emas. Shunchaki, yangi olamni bemalol kezib chiqishingni, ayrim joylarida kulishingni va bu safar hammasini ortiqcha tahlil qilmasligingni istadim. 😂\n\nXullas, xush kelibsan! Bu olamda hamma narsa hali oldinda. Uni qanday kashf etishing esa o‘zingga bog‘liq.\n\nAgar shu joyigacha o‘qigan bo‘lsang, demak, bugun hech bo‘lmaganda bitta sirli postni guvohi bo'lding. 😂\n\nO‘zingni ehtiyot qil. Seni yaxshi ko'raman (har kuni aytolmasamda o'zim qila oladigan narsalar bilan ko'rsatishga harakat qilaman) :)",
-  photoDataUrl: "/photo1.jpg",
+ photoDataUrl: "/photo1.jpg",
   photos: ["/photo1.jpg"],
   projectExtraPhotos: ["/photo2.jpg", "/photo3.jpg", "/photo4.jpg", "/photo6.jpg"],
   telegramBotToken: "9098655115:AAE_c9_Qd89FquvDd13-Nrgu3eMEFpALgDA", // Bot Tokeningizni shu qo'shtirnoq ichiga yozing
@@ -705,7 +705,7 @@ export default function App() {
     const pointer = { x: -9999, y: -9999, active: false };
 
     const BASE_PARTICLE_COUNT = width < 640 ? 48000 : 72000;
-    const PORTRAIT_PARTICLE_COUNT = 110000;
+    const PORTRAIT_PARTICLE_COUNT = width < 640 ? 150000 : 200000;
     const PARTICLE_COUNT = PORTRAIT_PARTICLE_COUNT;
     let activeParticleCount = BASE_PARTICLE_COUNT;
     let targetActiveParticleCount = BASE_PARTICLE_COUNT;
@@ -1003,8 +1003,8 @@ export default function App() {
       if (!len) return;
       for (let i = 0; i < activeParticleCount; i++) {
         const idx = i % len;
-        ptx[i] = ptsX[idx] + (Math.random() - 0.5) * 1.4;
-        pty[i] = ptsY[idx] + (Math.random() - 0.5) * 1.4;
+        ptx[i] = ptsX[idx] + (Math.random() - 0.5) * 1.1;
+        pty[i] = ptsY[idx] + (Math.random() - 0.5) * 1.1;
         pBucket[i] = ptsB[idx];
       }
     }
@@ -1031,8 +1031,8 @@ export default function App() {
         targetW = targetH * imgRatio;
       }
 
-      const sampleW = Math.max(260, Math.min(480, Math.floor(targetW * 1.6)));
-      const sampleH = Math.max(260, Math.min(540, Math.floor(targetH * 1.6)));
+      const sampleW = Math.max(360, Math.min(640, Math.floor(targetW * 2.1)));
+      const sampleH = Math.max(360, Math.min(720, Math.floor(targetH * 2.1)));
       offCanvas.width = sampleW;
       offCanvas.height = sampleH;
 
@@ -1054,7 +1054,7 @@ export default function App() {
           const b = imgData[idx + 2];
           const a = imgData[idx + 3];
 
-          if (a < 20) continue;
+          if (a < 15) continue;
 
           const brightness = 0.299 * r + 0.587 * g + 0.114 * b;
           if (brightness > 1) {
@@ -1091,12 +1091,12 @@ export default function App() {
         return;
       }
 
-      const mainCount = Math.floor(activeParticleCount * 0.996);
+      const mainCount = Math.floor(activeParticleCount * 0.998);
       const len = candX.length;
       const stepFactor = len / mainCount;
       for (let i = 0; i < mainCount; i++) {
         const pick = Math.floor(i * stepFactor) % len;
-        const scatterRadius = i >= len ? 0.25 : 0.14;
+        const scatterRadius = i >= len ? 0.16 : 0.08;
         ptx[i] = candX[pick] + (Math.random() - 0.5) * scatterRadius;
         pty[i] = candY[pick] + (Math.random() - 0.5) * scatterRadius;
         pBucket[i] = candBucket[pick];
@@ -1172,7 +1172,7 @@ export default function App() {
       const isEntrance = current === "ENVELOPE" && !shouldScatter;
       for (let i = 0; i < targetActiveParticleCount; i++) {
         if (isPortrait) {
-          pSize[i] = Math.random() * 0.24 + 0.32;
+          pSize[i] = Math.random() * 0.18 + 0.24;
           pEase[i] = Math.random() * 0.038 + 0.032;
         } else {
           pSize[i] = Math.random() * 0.65 + 0.65;
@@ -1219,7 +1219,7 @@ export default function App() {
       const nowMs = performance.now();
       if (activeParticleCount < targetActiveParticleCount && nowMs - lastRampTime >= 16) {
         lastRampTime = nowMs;
-        activeParticleCount = Math.min(targetActiveParticleCount, activeParticleCount + 12000);
+        activeParticleCount = Math.min(targetActiveParticleCount, activeParticleCount + 18000);
       }
 
       const time = nowMs * 0.002;
@@ -1292,7 +1292,7 @@ export default function App() {
 
         ctx.fillStyle = COLOR_BUCKETS[b];
         const list = bucketLists[b];
-        const stepStride = count > 24000 ? 2 : 1;
+        const stepStride = stageRef.current === "PORTRAIT" ? 1 : count > 24000 ? 2 : 1;
 
         for (let j = 0; j < count; j += stepStride) {
           const idx = list[j];
