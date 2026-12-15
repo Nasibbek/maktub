@@ -10,8 +10,8 @@ const DEFAULT_CONFIG = {
   photoDataUrl: "/photo1.jpg",
   photos: ["/photo1.jpg"],
   projectExtraPhotos: ["/photo2.jpg"],
-  telegramBotToken: "9098655115:AAE_c9_Qd89FquvDd13-Nrgu3eMEFpALgDA",
-  telegramChatId: "5830675049",
+  telegramBotToken: "", // Bot Tokeningizni shu qo'shtirnoq ichiga yozing
+  telegramChatId: "",   // Chat ID raqamingizni shu qo'shtirnoq ichiga yozing
 };
 
 const STORAGE_KEY = "romantic_stardust_config_v4_ddmmyyyy_sha256";
@@ -48,7 +48,7 @@ async function resolveProjectPhotos(basePhotos) {
   return uniqueList.length > 0 ? uniqueList : ["/photo1.jpg"];
 }
 
-// HTML kodidagi 8 ta rang guruhi (0..7)
+// 8 ta rang guruhi (0..7)
 const COLOR_BUCKETS = [
   "rgba(255, 209, 102, 0.88)", // 0: Yorqin oltin
   "rgba(255, 229, 153, 0.72)", // 1: Mayin shampan oltin (ichki to'ldirish uchun)
@@ -204,11 +204,6 @@ const EMBEDDED_STYLES = `
     transition: opacity 0.35s ease;
   }
 
-  .modal-backdrop.is-unlocking {
-    opacity: 0;
-    pointer-events: none;
-  }
-
   .modal-backdrop.is-top {
     z-index: 40;
     background: rgba(2, 5, 14, 0.78);
@@ -216,15 +211,6 @@ const EMBEDDED_STYLES = `
     -webkit-backdrop-filter: blur(8px);
     overflow-y: auto;
     opacity: 1;
-  }
-
-  .password-box {
-    width: 100%;
-    max-width: 380px;
-    border-radius: 16px;
-    padding: 24px 20px;
-    text-align: center;
-    position: relative;
   }
 
   .settings-box {
@@ -255,53 +241,6 @@ const EMBEDDED_STYLES = `
     background: rgba(255, 255, 255, 0.06);
   }
 
-  .lock-circle {
-    width: 44px;
-    height: 44px;
-    margin: 0 auto 14px;
-    border-radius: 12px;
-    background: rgba(15, 23, 42, 0.85);
-    border: 1px solid rgba(212, 175, 55, 0.32);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 18px;
-  }
-
-  .pw-input {
-    width: 100%;
-    padding: 11px 14px;
-    border-radius: 10px;
-    background: rgba(4, 8, 20, 0.85);
-    border: 1px solid rgba(148, 163, 184, 0.22);
-    text-align: center;
-    color: #f8fafc;
-    font-size: 15px;
-    letter-spacing: 0.06em;
-    outline: none;
-    color-scheme: dark;
-    transition: border-color 0.2s ease;
-  }
-
-  .pw-input:focus {
-    border-color: rgba(212, 175, 55, 0.65);
-  }
-
-  .pw-input::-webkit-calendar-picker-indicator,
-  .field-input::-webkit-calendar-picker-indicator {
-    display: none;
-    -webkit-appearance: none;
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .pw-error {
-    color: #fca5a5;
-    font-size: 12px;
-    font-weight: 400;
-    margin-top: 8px;
-  }
-
   .submit-grad-btn {
     width: 100%;
     margin-top: 14px;
@@ -322,16 +261,6 @@ const EMBEDDED_STYLES = `
 
   .submit-grad-btn:active {
     opacity: 0.9;
-  }
-
-  @keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    25%, 75% { transform: translateX(-5px); }
-    50% { transform: translateX(5px); }
-  }
-
-  .animate-shake {
-    animation: shake 0.35s ease both;
   }
 
   .letter-layer {
@@ -359,9 +288,10 @@ const EMBEDDED_STYLES = `
     text-align: left;
     padding: 20px 22px;
     border-radius: 16px;
-    background: rgba(6, 11, 26, 0.64);
-    border: 1px solid rgba(226, 232, 240, 0.12);
-    text-shadow: 0 1px 8px rgba(2, 4, 10, 0.9);
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    text-shadow: 0 1px 10px rgba(2, 4, 10, 0.96), 0 0 2px rgba(2, 4, 10, 0.95);
     pointer-events: auto;
     overflow: hidden;
     transition: opacity 0.65s ease, transform 0.65s ease;
@@ -598,25 +528,6 @@ const EMBEDDED_STYLES = `
     margin-bottom: 6px;
   }
 
-  .field-input,
-  .field-textarea {
-    width: 100%;
-    padding: 9px 12px;
-    border-radius: 10px;
-    background: rgba(4, 8, 20, 0.82);
-    border: 1px solid rgba(148, 163, 184, 0.2);
-    color: #f8fafc;
-    font-size: 13.5px;
-    outline: none;
-    color-scheme: dark;
-    transition: border-color 0.2s ease;
-  }
-
-  .field-input:focus,
-  .field-textarea:focus {
-    border-color: rgba(212, 175, 55, 0.65);
-  }
-
   .field-hint {
     font-size: 11px;
     color: #64748b;
@@ -697,6 +608,8 @@ function loadSavedConfig() {
         ...DEFAULT_CONFIG,
         ...parsed,
         letterText: DEFAULT_CONFIG.letterText,
+        telegramBotToken: DEFAULT_CONFIG.telegramBotToken || parsed.telegramBotToken || "",
+        telegramChatId: DEFAULT_CONFIG.telegramChatId || parsed.telegramChatId || "",
       };
       if (!Array.isArray(merged.photos) || merged.photos.length === 0) {
         merged.photos = merged.photoDataUrl ? [merged.photoDataUrl] : ["/photo1.jpg"];
@@ -752,6 +665,8 @@ export default function App() {
   const [letterCardVisible, setLetterCardVisible] = useState(false);
   const [stage4Visible, setStage4Visible] = useState(false);
 
+  const letterScrollProgressRef = useRef(0);
+
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
   const activePhotoIndexRef = useRef(0);
   activePhotoIndexRef.current = activePhotoIndex;
@@ -781,6 +696,7 @@ export default function App() {
     let activeParticleCount = BASE_PARTICLE_COUNT;
     let targetActiveParticleCount = BASE_PARTICLE_COUNT;
     let lastRampTime = 0;
+
     const px = new Float32Array(PARTICLE_COUNT);
     const py = new Float32Array(PARTICLE_COUNT);
     const pvx = new Float32Array(PARTICLE_COUNT);
@@ -796,6 +712,10 @@ export default function App() {
     const bucketCounts = new Int32Array(COLOR_BUCKETS.length);
 
     let bgStars = [];
+    let sheetBounds = { left: 0, right: 0, top: 0, bottom: 0, foldSize: 0, active: false };
+    const pSheetNormX = new Float32Array(PARTICLE_COUNT);
+    const pSheetNormY = new Float32Array(PARTICLE_COUNT);
+    const pSheetRole = new Uint8Array(PARTICLE_COUNT);
 
     function initBackgroundStars() {
       bgStars = [];
@@ -929,6 +849,8 @@ export default function App() {
       const top = cy - sheetH * 0.5;
       const bottom = cy + sheetH * 0.5;
       const foldSize = Math.min(sheetW * 0.1, 42);
+      sheetBounds = { left, right, top, bottom, foldSize, active: true };
+
       const borderSegments = [
         { x1: left, y1: top, x2: right - foldSize, y2: top },
         { x1: right - foldSize, y1: top, x2: right, y2: top + foldSize },
@@ -952,6 +874,9 @@ export default function App() {
 
         ptx[i] = rx;
         pty[i] = ry;
+        pSheetNormX[i] = (rx - left) / sheetW;
+        pSheetNormY[i] = (ry - top) / sheetH;
+        pSheetRole[i] = 0;
 
         if (rx > right - foldSize && ry < top + foldSize) {
           pBucket[i] = 0;
@@ -965,8 +890,13 @@ export default function App() {
         const seg = borderSegments[i % borderSegments.length];
         const t = Math.random();
         const spread = (Math.random() - 0.5) * 2.2;
-        ptx[i] = seg.x1 + (seg.x2 - seg.x1) * t + spread;
-        pty[i] = seg.y1 + (seg.y2 - seg.y1) * t + spread;
+        const bx = seg.x1 + (seg.x2 - seg.x1) * t + spread;
+        const by = seg.y1 + (seg.y2 - seg.y1) * t + spread;
+        ptx[i] = bx;
+        pty[i] = by;
+        pSheetNormX[i] = (bx - left) / sheetW;
+        pSheetNormY[i] = (by - top) / sheetH;
+        pSheetRole[i] = 1;
         pBucket[i] = Math.random() > 0.3 ? 0 : 5;
       }
 
@@ -977,15 +907,25 @@ export default function App() {
         const scale = 1.25;
         const hx = 16 * Math.pow(Math.sin(t), 3);
         const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
-        ptx[i] = cx + hx * scale * r;
-        pty[i] = top + 24 + hy * scale * r;
+        const hxPos = cx + hx * scale * r;
+        const hyPos = top + 24 + hy * scale * r;
+        ptx[i] = hxPos;
+        pty[i] = hyPos;
+        pSheetNormX[i] = (hxPos - left) / sheetW;
+        pSheetNormY[i] = (hyPos - top) / sheetH;
+        pSheetRole[i] = 2;
         pBucket[i] = 6;
       }
 
       for (let i = heartLimit; i < activeParticleCount; i++) {
         const angle = Math.random() * Math.PI * 2;
-        ptx[i] = cx + Math.cos(angle) * (sheetW * 0.54 + Math.random() * 45);
-        pty[i] = cy + Math.sin(angle) * (sheetH * 0.54 + Math.random() * 45);
+        const ax = cx + Math.cos(angle) * (sheetW * 0.54 + Math.random() * 45);
+        const ay = cy + Math.sin(angle) * (sheetH * 0.54 + Math.random() * 45);
+        ptx[i] = ax;
+        pty[i] = ay;
+        pSheetNormX[i] = (ax - left) / sheetW;
+        pSheetNormY[i] = (ay - top) / sheetH;
+        pSheetRole[i] = 3;
         pBucket[i] = i % 6;
       }
     }
@@ -1036,12 +976,12 @@ export default function App() {
             ptsX.push(offX + x * scale);
             ptsY.push(offY + y * scale);
             const bright = data[idx];
-            if (bright > 235) ptsB.push(5); // Yulduz oqi
-            else if (bright > 190) ptsB.push(0); // Yorqin oltin
-            else if (bright > 140) ptsB.push(1); // Mayin shampan oltin
-            else if (bright > 95) ptsB.push(3); // Mayin pushti
-            else if (bright > 55) ptsB.push(2); // Iliq tillarang
-            else ptsB.push(7); // Portret soyasi
+            if (bright > 235) ptsB.push(5);
+            else if (bright > 190) ptsB.push(0);
+            else if (bright > 140) ptsB.push(1);
+            else if (bright > 95) ptsB.push(3);
+            else if (bright > 55) ptsB.push(2);
+            else ptsB.push(7);
           }
         }
       }
@@ -1106,25 +1046,24 @@ export default function App() {
             candX.push(offsetX + (x / sampleW) * targetW);
             candY.push(offsetY + (y / sampleH) * targetH);
 
-            // Rasm pikselining yorug'ligi va rang nisbatini chang rang guruhlariga (0..7) moslashtirish
             const warmScore = r - b;
             const pinkScore = (r + b) * 0.5 - g;
             let bIdx = 1;
 
             if (brightness > 215) {
-              bIdx = 5; // Yulduz oqi
+              bIdx = 5;
             } else if (brightness > 165) {
-              bIdx = warmScore > 20 ? 0 : 1; // Yorqin oltin yoki shampan oltin
+              bIdx = warmScore > 20 ? 0 : 1;
             } else if (pinkScore > 28 && brightness > 85) {
-              bIdx = brightness > 145 ? 4 : 3; // Och pushti yoki mayin pushti
+              bIdx = brightness > 145 ? 4 : 3;
             } else if (warmScore > 45 && brightness < 125) {
-              bIdx = 6; // Yoqut pushti / chuqur iliq urg'u
+              bIdx = 6;
             } else if (brightness > 110) {
-              bIdx = 1; // Mayin shampan oltin
+              bIdx = 1;
             } else if (brightness > 62) {
-              bIdx = 2; // Iliq tillarang soya
+              bIdx = 2;
             } else {
-              bIdx = 7; // Portret / chuqurlik ohangi
+              bIdx = 7;
             }
 
             candBucket.push(bIdx);
@@ -1185,10 +1124,12 @@ export default function App() {
       }
 
       if (current === "ENVELOPE") {
+        sheetBounds.active = false;
         fillEnvelopeTargets();
       } else if (current === "LETTER") {
         fillLetterSheetTargets();
       } else if (current === "PORTRAIT") {
+        sheetBounds.active = false;
         const photoList =
           Array.isArray(configRef.current.photos) && configRef.current.photos.length > 0
             ? configRef.current.photos
@@ -1280,6 +1221,10 @@ export default function App() {
       const hasPointer = pointer.active;
       const ptrX = pointer.x;
       const ptrY = pointer.y;
+      const isLetterStage = stageRef.current === "LETTER" && sheetBounds.active;
+      const scrollStretchPx = isLetterStage
+        ? letterScrollProgressRef.current * Math.min(height * 0.24, 155)
+        : 0;
 
       for (let i = 0; i < activeParticleCount; i++) {
         let x = px[i];
@@ -1287,8 +1232,14 @@ export default function App() {
         let vx = pvx[i];
         let vy = pvy[i];
 
+        let targetY = pty[i];
+        if (scrollStretchPx > 0) {
+          const ny = Math.max(0, Math.min(1.15, pSheetNormY[i]));
+          targetY += ny * scrollStretchPx;
+        }
+
         const dx = ptx[i] - x;
-        const dy = pty[i] - y;
+        const dy = targetY - y;
         const ease = pEase[i];
 
         vx += dx * ease;
@@ -1392,6 +1343,7 @@ export default function App() {
     setHintVisible(false);
     setReplyStatus({ type: "", message: "" });
     setLetterCardVisible(false);
+    letterScrollProgressRef.current = 0;
 
     setStage("LETTER");
     stageRef.current = "LETTER";
@@ -1400,6 +1352,17 @@ export default function App() {
     setTimeout(() => {
       setLetterCardVisible(true);
     }, 450);
+  };
+
+  const handleLetterScroll = (e) => {
+    const el = e.currentTarget;
+    const maxScroll = el.scrollHeight - el.clientHeight;
+    if (maxScroll <= 0) {
+      letterScrollProgressRef.current = 0;
+      return;
+    }
+    const ratio = Math.max(0, Math.min(1, el.scrollTop / maxScroll));
+    letterScrollProgressRef.current = ratio;
   };
 
   const handleCanvasClick = () => {
@@ -1421,7 +1384,7 @@ export default function App() {
     if (!botToken || !chatId) {
       setReplyStatus({
         type: "err",
-        message: "Telegram Bot Token va Chat ID sozlamalarda kiritilmagan.",
+        message: "Telegram Bot Token va Chat ID kiritilmagan.",
       });
       return;
     }
@@ -1435,7 +1398,7 @@ export default function App() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           chat_id: chatId,
-          text: `💌 Maktubga yangi javob:\n\n${trimmed}`,
+          text: `💌 Yangi olam maktubidan javob:\n\n${trimmed}`,
         }),
       });
       const data = await response.json();
@@ -1503,6 +1466,7 @@ export default function App() {
     setLetterCardVisible(false);
     setActivePhotoIndex(0);
     activePhotoIndexRef.current = 0;
+    letterScrollProgressRef.current = 0;
     setReplyStatus({ type: "", message: "" });
 
     setStage("ENVELOPE");
@@ -1674,7 +1638,7 @@ export default function App() {
         </div>
       )}
 
-      {/* 3-BOSQICH: Maktub varog'i ustidagi matn va pastda javob yozish paneli */}
+      {/* 3-BOSQICH: Maktub varog'i ustidagi shaffof matn va pastda javob yozish paneli */}
       {stage === "LETTER" && (
         <div className="letter-layer">
           <div className={`sheet-words-box ${!letterCardVisible ? "is-hidden" : ""}`}>
@@ -1702,7 +1666,12 @@ export default function App() {
                   flexShrink: 0,
                 }}
               />
-              <div className="font-serif-romantic letter-body-text">{config.letterText}</div>
+              <div
+                className="font-serif-romantic letter-body-text"
+                onScroll={handleLetterScroll}
+              >
+                {config.letterText}
+              </div>
             </div>
           </div>
 
