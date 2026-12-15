@@ -11,21 +11,27 @@ const DEFAULT_CONFIG = {
   photos: ["/photo1.jpg"],
   projectExtraPhotos: ["/photo2.jpg"],
   telegramBotToken: "", // Bot Tokeningizni shu qo'shtirnoq ichiga yozing
-  telegramChatId: "",   // Chat ID raqamingizni shu qo'shtirnoq ichiga yozing
+  telegramChatId: "", // Chat ID raqamingizni shu qo'shtirnoq ichiga yozing
 };
 
 const STORAGE_KEY = "romantic_stardust_config_v4_ddmmyyyy_sha256";
 
+// Rasm elementini xavfsiz yuklash yordamchi funksiyasi
 function loadImageElement(src) {
   return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => resolve(img);
-    img.onerror = reject;
-    img.src = src;
+    try {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => resolve(img);
+      img.onerror = (err) => reject(err);
+      img.src = src;
+    } catch (err) {
+      reject(err);
+    }
   });
 }
 
+// Loyihadagi mavjud qo'shimcha rasmlarni aniqlash
 async function resolveProjectPhotos(basePhotos) {
   const uniqueList = Array.from(
     new Set(
@@ -52,14 +58,15 @@ async function resolveProjectPhotos(basePhotos) {
 const COLOR_BUCKETS = [
   "rgba(255, 209, 102, 0.88)", // 0: Yorqin oltin
   "rgba(255, 229, 153, 0.72)", // 1: Mayin shampan oltin (ichki to'ldirish uchun)
-  "rgba(244, 162, 97, 0.78)",  // 2: Iliq tillarang soya
+  "rgba(244, 162, 97, 0.78)", // 2: Iliq tillarang soya
   "rgba(255, 143, 163, 0.85)", // 3: Mayin pushti
   "rgba(255, 204, 213, 0.72)", // 4: Och pushti nur
   "rgba(255, 248, 231, 0.92)", // 5: Yulduz oqi (uchqunlar)
-  "rgba(255, 77, 109, 0.92)",  // 6: Yurakcha muhri (yoqut pushti)
+  "rgba(255, 77, 109, 0.92)", // 6: Yurakcha muhri (yoqut pushti)
   "rgba(217, 160, 102, 0.65)", // 7: Portret / chuqurlik ohangi
 ];
 
+// Minimalistik va nafis vizual uslublar
 const EMBEDDED_STYLES = `
   * {
     box-sizing: border-box;
@@ -335,25 +342,22 @@ const EMBEDDED_STYLES = `
     white-space: pre-line;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    padding: 2px 8px 8px 4px;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(212, 175, 55, 0.35) transparent;
+    padding: 2px 6px 14px 4px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
   }
 
   .letter-body-text::-webkit-scrollbar {
-    width: 4px;
-  }
-
-  .letter-body-text::-webkit-scrollbar-thumb {
-    background: rgba(212, 175, 55, 0.35);
-    border-radius: 999px;
+    display: none;
+    width: 0;
+    height: 0;
   }
 
   @media (max-width: 639px) {
     .letter-body-text {
       font-size: 14.5px;
       line-height: 1.65;
-      padding: 2px 6px 6px 2px;
+      padding: 2px 4px 12px 2px;
     }
   }
 
@@ -599,6 +603,7 @@ const EMBEDDED_STYLES = `
   }
 `;
 
+// Saqlangan sozlamalarni xavfsiz o'qish
 function loadSavedConfig() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
@@ -633,21 +638,27 @@ export default function App() {
   const configRef = useRef(config);
   configRef.current = config;
 
+  // Loyihadagi rasmlar ro'yxatini sinxronlash
   useEffect(() => {
     let cancelled = false;
-    resolveProjectPhotos(config.photos || [config.photoDataUrl]).then((resolved) => {
-      if (cancelled) return;
-      const currentList = Array.isArray(configRef.current.photos) ? configRef.current.photos : [];
-      if (resolved.length !== currentList.length) {
-        const updated = {
-          ...configRef.current,
-          photos: resolved,
-          photoDataUrl: configRef.current.photoDataUrl || resolved[0] || "/photo1.jpg",
-        };
-        setConfig(updated);
-        configRef.current = updated;
-      }
-    });
+    resolveProjectPhotos(config.photos || [config.photoDataUrl])
+      .then((resolved) => {
+        if (cancelled) return;
+        const currentList = Array.isArray(configRef.current.photos) ? configRef.current.photos : [];
+        if (resolved.length !== currentList.length) {
+          const updated = {
+            ...configRef.current,
+            photos: resolved,
+            photoDataUrl: configRef.current.photoDataUrl || resolved[0] || "/photo1.jpg",
+          };
+          setConfig(updated);
+          configRef.current = updated;
+        }
+      })
+      .catch((err) => {
+        console.warn("Rasmlar ro'yxatini tekshirishda xatolik:", err);
+      });
+
     return () => {
       cancelled = true;
     };
@@ -666,6 +677,8 @@ export default function App() {
   const [stage4Visible, setStage4Visible] = useState(false);
 
   const letterScrollOffsetRef = useRef(0);
+  const letterMaxScrollRef = useRef(0);
+  const letterTextRef = useRef(null);
 
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
   const activePhotoIndexRef = useRef(0);
@@ -678,6 +691,7 @@ export default function App() {
   const [draftPhotos, setDraftPhotos] = useState([]);
   const [settingsSavedMsg, setSettingsSavedMsg] = useState("");
 
+  // Zarrachalar animatsiyasi dvigateli
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -708,14 +722,14 @@ export default function App() {
     const pPhase = new Float32Array(PARTICLE_COUNT);
     const pBucket = new Uint8Array(PARTICLE_COUNT);
 
-    const bucketLists = Array.from({ length: COLOR_BUCKETS.length }, () => new Int32Array(PARTICLE_COUNT));
+    const bucketLists = Array.from(
+      { length: COLOR_BUCKETS.length },
+      () => new Int32Array(PARTICLE_COUNT)
+    );
     const bucketCounts = new Int32Array(COLOR_BUCKETS.length);
 
     let bgStars = [];
     let sheetBounds = { left: 0, right: 0, top: 0, bottom: 0, foldSize: 0, active: false };
-    const pSheetNormX = new Float32Array(PARTICLE_COUNT);
-    const pSheetNormY = new Float32Array(PARTICLE_COUNT);
-    const pSheetRole = new Uint8Array(PARTICLE_COUNT);
 
     function initBackgroundStars() {
       bgStars = [];
@@ -822,7 +836,12 @@ export default function App() {
         const t = Math.random() * Math.PI * 2;
         const r = Math.sqrt(Math.random());
         const hx = 16 * Math.pow(Math.sin(t), 3);
-        const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+        const hy = -(
+          13 * Math.cos(t) -
+          5 * Math.cos(2 * t) -
+          2 * Math.cos(3 * t) -
+          Math.cos(4 * t)
+        );
         ptx[i] = cx + hx * heartScale * r;
         pty[i] = heartCenterY + hy * heartScale * r;
         pBucket[i] = Math.random() > 0.2 ? 6 : 3;
@@ -843,7 +862,14 @@ export default function App() {
       const top = isMobile ? 54 : 58;
 
       const sheetW = isMobile ? Math.min(width * 0.94, 460) : Math.min(width * 0.9, 530);
-      const sheetH = isMobile ? Math.max(height * 1.15, 760) : Math.max(height * 1.12, 740);
+      const visibleH = isMobile ? height - 190 : height - 212;
+      const measuredExtra =
+        letterTextRef.current && letterTextRef.current.scrollHeight > letterTextRef.current.clientHeight
+          ? letterTextRef.current.scrollHeight - letterTextRef.current.clientHeight
+          : isMobile
+          ? 290
+          : 230;
+      const sheetH = Math.max(visibleH + measuredExtra + 36, isMobile ? 780 : 750);
       const cy = top + sheetH * 0.5;
       const left = cx - sheetW * 0.5;
       const right = cx + sheetW * 0.5;
@@ -861,7 +887,7 @@ export default function App() {
         { x1: right - foldSize, y1: top + foldSize, x2: right, y2: top + foldSize },
       ];
 
-      const fillLimit = Math.floor(activeParticleCount * 0.66);
+      const fillLimit = Math.floor(activeParticleCount * 0.68);
       for (let i = 0; i < fillLimit; i++) {
         let rx = left + Math.random() * sheetW;
         let ry = top + Math.random() * sheetH;
@@ -874,58 +900,45 @@ export default function App() {
 
         ptx[i] = rx;
         pty[i] = ry;
-        pSheetNormX[i] = (rx - left) / sheetW;
-        pSheetNormY[i] = (ry - top) / sheetH;
-        pSheetRole[i] = 0;
 
         if (rx > right - foldSize && ry < top + foldSize) {
           pBucket[i] = 0;
         } else {
-          pBucket[i] = Math.random() > 0.38 ? 1 : 4;
+          pBucket[i] = Math.random() > 0.36 ? 1 : 4;
         }
       }
 
-      const borderLimit = fillLimit + Math.floor(activeParticleCount * 0.22);
+      const borderLimit = fillLimit + Math.floor(activeParticleCount * 0.21);
       for (let i = fillLimit; i < borderLimit; i++) {
         const seg = borderSegments[i % borderSegments.length];
         const t = Math.random();
         const spread = (Math.random() - 0.5) * 2.2;
-        const bx = seg.x1 + (seg.x2 - seg.x1) * t + spread;
-        const by = seg.y1 + (seg.y2 - seg.y1) * t + spread;
-        ptx[i] = bx;
-        pty[i] = by;
-        pSheetNormX[i] = (bx - left) / sheetW;
-        pSheetNormY[i] = (by - top) / sheetH;
-        pSheetRole[i] = 1;
+        ptx[i] = seg.x1 + (seg.x2 - seg.x1) * t + spread;
+        pty[i] = seg.y1 + (seg.y2 - seg.y1) * t + spread;
         pBucket[i] = Math.random() > 0.3 ? 0 : 5;
       }
 
-      const heartLimit = borderLimit + Math.floor(activeParticleCount * 0.06);
+      const heartLimit = borderLimit + Math.floor(activeParticleCount * 0.05);
       for (let i = borderLimit; i < heartLimit; i++) {
         const t = Math.random() * Math.PI * 2;
         const r = Math.sqrt(Math.random());
         const scale = 1.25;
         const hx = 16 * Math.pow(Math.sin(t), 3);
-        const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
-        const hxPos = cx + hx * scale * r;
-        const hyPos = top + 24 + hy * scale * r;
-        ptx[i] = hxPos;
-        pty[i] = hyPos;
-        pSheetNormX[i] = (hxPos - left) / sheetW;
-        pSheetNormY[i] = (hyPos - top) / sheetH;
-        pSheetRole[i] = 2;
+        const hy = -(
+          13 * Math.cos(t) -
+          5 * Math.cos(2 * t) -
+          2 * Math.cos(3 * t) -
+          Math.cos(4 * t)
+        );
+        ptx[i] = cx + hx * scale * r;
+        pty[i] = top + 24 + hy * scale * r;
         pBucket[i] = 6;
       }
 
       for (let i = heartLimit; i < activeParticleCount; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const ax = cx + Math.cos(angle) * (sheetW * 0.54 + Math.random() * 45);
-        const ay = cy + Math.sin(angle) * (sheetH * 0.54 + Math.random() * 45);
-        ptx[i] = ax;
-        pty[i] = ay;
-        pSheetNormX[i] = (ax - left) / sheetW;
-        pSheetNormY[i] = (ay - top) / sheetH;
-        pSheetRole[i] = 3;
+        ptx[i] = cx + Math.cos(angle) * (sheetW * 0.54 + Math.random() * 45);
+        pty[i] = cy + Math.sin(angle) * (sheetH * 0.54 + Math.random() * 45);
         pBucket[i] = i % 6;
       }
     }
@@ -1007,7 +1020,9 @@ export default function App() {
       const maxDisplayW = Math.min(width * 0.88, 440);
       const maxDisplayH = Math.min(height * 0.76, 520);
 
-      const imgRatio = imageObj.width / imageObj.height;
+      const safeWidth = imageObj.width || 1;
+      const safeHeight = imageObj.height || 1;
+      const imgRatio = safeWidth / safeHeight;
       let targetW = maxDisplayW;
       let targetH = targetW / imgRatio;
 
@@ -1223,6 +1238,7 @@ export default function App() {
       const ptrY = pointer.y;
       const isLetterStage = stageRef.current === "LETTER" && sheetBounds.active;
       const scrollShiftY = isLetterStage ? letterScrollOffsetRef.current : 0;
+      const visibleCutoffY = isLetterStage ? height - 135 : height + 400;
 
       for (let i = 0; i < activeParticleCount; i++) {
         let x = px[i];
@@ -1261,6 +1277,10 @@ export default function App() {
         py[i] = y;
         pvx[i] = vx;
         pvy[i] = vy;
+
+        if (isLetterStage && y > visibleCutoffY) {
+          continue;
+        }
 
         const b = pBucket[i];
         bucketLists[b][bucketCounts[b]++] = i;
@@ -1331,6 +1351,7 @@ export default function App() {
     };
   }, []);
 
+  // Konvertdan maktub sahifasiga o'tish
   const handleOpenLetter = () => {
     if (stageRef.current !== "ENVELOPE") return;
 
@@ -1338,6 +1359,7 @@ export default function App() {
     setReplyStatus({ type: "", message: "" });
     setLetterCardVisible(false);
     letterScrollOffsetRef.current = 0;
+    letterMaxScrollRef.current = 0;
 
     setStage("LETTER");
     stageRef.current = "LETTER";
@@ -1345,42 +1367,46 @@ export default function App() {
 
     setTimeout(() => {
       setLetterCardVisible(true);
+      requestAnimationFrame(() => {
+        if (letterTextRef.current) {
+          letterMaxScrollRef.current = Math.max(
+            0,
+            letterTextRef.current.scrollHeight - letterTextRef.current.clientHeight
+          );
+          engineRef.current?.assignTargets(false);
+        }
+      });
     }, 450);
   };
 
+  // Maktub matni aylantirilganda chang varoqni ham harakatlantirish
   const handleLetterScroll = (e) => {
-    letterScrollOffsetRef.current = e.currentTarget.scrollTop;
+    const el = e.currentTarget;
+    letterScrollOffsetRef.current = el.scrollTop;
+    letterMaxScrollRef.current = Math.max(0, el.scrollHeight - el.clientHeight);
   };
 
-  const handleCanvasClick = () => {
-    if (stageRef.current === "ENVELOPE") {
-      handleOpenLetter();
-    }
-  };
-
+  // Telegram orqali javob yuborish
   const sendReplyToTelegram = async (messageText) => {
     const trimmed = messageText.trim();
-    if (!trimmed) {
-      setReplyStatus({ type: "err", message: "Avval javob matnini yozing." });
-      return;
-    }
+    if (!trimmed) return false;
 
-    const botToken = (configRef.current.telegramBotToken || "").trim();
+    const token = (configRef.current.telegramBotToken || "").trim();
     const chatId = (configRef.current.telegramChatId || "").trim();
 
-    if (!botToken || !chatId) {
+    if (!token || !chatId) {
       setReplyStatus({
-        type: "err",
-        message: "Telegram Bot Token va Chat ID kiritilmagan.",
+        type: "error",
+        message: "Telegram Bot Token yoki Chat ID sozlanmagan.",
       });
-      return;
+      return false;
     }
 
     setReplySending(true);
     setReplyStatus({ type: "", message: "" });
 
     try {
-      const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+      const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1388,31 +1414,37 @@ export default function App() {
           text: `💌 Yangi olam maktubidan javob:\n\n${trimmed}`,
         }),
       });
+
       const data = await response.json();
-      if (response.ok && data.ok) {
-        setReplyStatus({ type: "ok", message: "Javobingiz Telegramga yuborildi! ✨" });
-        setReplyText("");
-      } else {
-        setReplyStatus({
-          type: "err",
-          message: data.description || "Telegramga yuborishda xatolik yuz berdi.",
-        });
+      if (!response.ok || !data.ok) {
+        throw new Error(data.description || "Telegram xatosi");
       }
-    } catch (err) {
+
       setReplyStatus({
-        type: "err",
-        message: "Internet aloqasi yoki Telegram API bilan bog'lanishda xato.",
+        type: "success",
+        message: "Javobingiz Telegramga yuborildi.",
       });
+      setReplyText("");
+      return true;
+    } catch (err) {
+      console.error("Telegram yuborishda xatolik:", err);
+      setReplyStatus({
+        type: "error",
+        message: "Yuborishda xatolik yuz berdi. Token va Chat ID ni tekshiring.",
+      });
+      return false;
     } finally {
       setReplySending(false);
     }
   };
 
-  const handleSendReplyToTelegram = async (e) => {
+  const handleReplySubmit = async (e) => {
     e.preventDefault();
+    if (!replyText.trim() || replySending) return;
     await sendReplyToTelegram(replyText);
   };
 
+  // Portret (surat) bosqichiga o'tish
   const handleTransformToPhoto = async () => {
     if (replyText.trim()) {
       await sendReplyToTelegram(replyText);
@@ -1433,6 +1465,7 @@ export default function App() {
     }, 500);
   };
 
+  // Keyingi rasmga o'tish
   const handleNextPhoto = () => {
     const photoList =
       Array.isArray(configRef.current.photos) && configRef.current.photos.length > 0
@@ -1448,12 +1481,14 @@ export default function App() {
     engineRef.current?.assignTargets(true);
   };
 
+  // Boshlang'ich holatga qaytish
   const resetToStart = () => {
     setStage4Visible(false);
     setLetterCardVisible(false);
     setActivePhotoIndex(0);
     activePhotoIndexRef.current = 0;
     letterScrollOffsetRef.current = 0;
+    letterMaxScrollRef.current = 0;
     setReplyStatus({ type: "", message: "" });
 
     setStage("ENVELOPE");
@@ -1463,6 +1498,7 @@ export default function App() {
     setHintVisible(true);
   };
 
+  // Sozlamalar oynasini ochish
   const openSettings = () => {
     const existingPhotos =
       Array.isArray(config.photos) && config.photos.length > 0
@@ -1470,18 +1506,18 @@ export default function App() {
         : config.photoDataUrl
         ? [config.photoDataUrl]
         : [];
-
     setDraftPhotos(existingPhotos);
     setDraftPhotoName(
       existingPhotos.length > 0
         ? `${existingPhotos.length} ta rasm tanlangan (Yana qo'shish mumkin)`
-        : "Rasmlar tanlash (Bir nechta mumkin)"
+        : "Rasm tanlash (Galereyadan)"
     );
     setDraftPhotoDataUrl(config.photoDataUrl);
     setSettingsSavedMsg("");
     setSettingsModalOpen(true);
   };
 
+  // Yangi rasmlarni yuklash va hajmini ixchamlashtirish
   const handlePhotoChange = (e) => {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
@@ -1492,31 +1528,35 @@ export default function App() {
       reader.onload = (event) => {
         const img = new Image();
         img.onload = () => {
-          const resizeCanvas = document.createElement("canvas");
-          const maxDim = 450;
-          let w = img.width;
-          let h = img.height;
-          if (w > maxDim || h > maxDim) {
-            if (w > h) {
-              h = Math.round((h * maxDim) / w);
-              w = maxDim;
-            } else {
-              w = Math.round((w * maxDim) / h);
-              h = maxDim;
+          try {
+            const resizeCanvas = document.createElement("canvas");
+            const maxDim = 450;
+            let w = img.width || 1;
+            let h = img.height || 1;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
             }
-          }
-          resizeCanvas.width = w;
-          resizeCanvas.height = h;
-          const rCtx = resizeCanvas.getContext("2d");
-          if (rCtx) {
-            rCtx.drawImage(img, 0, 0, w, h);
-            const dataUrl = resizeCanvas.toDataURL("image/jpeg", 0.85);
-            setDraftPhotoDataUrl(dataUrl);
-            setDraftPhotos((prev) => {
-              const updated = [...prev, dataUrl];
-              setDraftPhotoName(`${updated.length} ta rasm tayyor (Yana qo'shish mumkin)`);
-              return updated;
-            });
+            resizeCanvas.width = w;
+            resizeCanvas.height = h;
+            const rCtx = resizeCanvas.getContext("2d");
+            if (rCtx) {
+              rCtx.drawImage(img, 0, 0, w, h);
+              const dataUrl = resizeCanvas.toDataURL("image/jpeg", 0.85);
+              setDraftPhotoDataUrl(dataUrl);
+              setDraftPhotos((prev) => {
+                const updated = [...prev, dataUrl];
+                setDraftPhotoName(`${updated.length} ta rasm tayyor (Yana qo'shish mumkin)`);
+                return updated;
+              });
+            }
+          } catch (err) {
+            console.warn("Rasmni qayta ishlashda xatolik:", err);
           }
         };
         if (typeof event.target?.result === "string") {
@@ -1528,30 +1568,28 @@ export default function App() {
     e.target.value = "";
   };
 
-  const handleRemovePhoto = (indexToRemove) => {
+  // Tanlangan rasmni ro'yxatdan olib tashlash
+  const handleRemoveDraftPhoto = (idxToRemove) => {
     setDraftPhotos((prev) => {
-      const updated = prev.filter((_, idx) => idx !== indexToRemove);
+      const updated = prev.filter((_, idx) => idx !== idxToRemove);
       setDraftPhotoDataUrl(updated[0] || null);
       setDraftPhotoName(
         updated.length > 0
           ? `${updated.length} ta rasm tayyor (Yana qo'shish mumkin)`
-          : "Rasmlar tanlash (Bir nechta mumkin)"
+          : "Rasm tanlash (Galereyadan)"
       );
       return updated;
     });
   };
 
+  // Sozlamalarni saqlash
   const handleSaveSettings = () => {
     const finalPhotos =
-      draftPhotos.length > 0
-        ? draftPhotos
-        : draftPhotoDataUrl
-        ? [draftPhotoDataUrl]
-        : config.photos || [];
+      draftPhotos.length > 0 ? draftPhotos : draftPhotoDataUrl ? [draftPhotoDataUrl] : [];
 
     const nextConfig = {
       ...config,
-      photoDataUrl: finalPhotos[0] || draftPhotoDataUrl || config.photoDataUrl,
+      photoDataUrl: finalPhotos[0] || draftPhotoDataUrl || null,
       photos: finalPhotos,
     };
 
@@ -1560,41 +1598,38 @@ export default function App() {
 
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(nextConfig));
-    } catch (err) {
-      console.warn("Rasm hajmi kattaligi sababli xotiraga saqlanmadi:", err);
+    } catch {
+      console.warn("Rasm hajmi sababli localStorage'ga sig'madi, sessiyada saqlandi.");
     }
 
-    setSettingsSavedMsg("Muvaffaqiyatli saqlandi! ✨");
+    setSettingsSavedMsg("Saqlandi.");
 
     setTimeout(() => {
       setSettingsModalOpen(false);
       resetToStart();
-    }, 600);
+    }, 500);
   };
 
-  const photoCount =
+  const totalPhotosCount =
     Array.isArray(config.photos) && config.photos.length > 0
       ? config.photos.length
-      : config.photoDataUrl
-      ? 1
-      : 0;
+      : draftPhotos.length || 0;
 
   return (
-    <div id="root">
+    <div>
       <style>{EMBEDDED_STYLES}</style>
 
-      {/* Asosiy Canvas */}
-      <canvas ref={canvasRef} className="stardust-canvas" onClick={handleCanvasClick} />
+      <canvas ref={canvasRef} className="stardust-canvas" />
 
-      {/* Yuqori o'ng burchakdagi boshqaruv tugmalari */}
+      {/* Yuqori o'ng burchakdagi Sozlash tugmasi */}
       <div className="top-bar">
         <button
           type="button"
-          title="Rasmlarni sozlash"
-          className="glass-panel icon-btn"
           onClick={openSettings}
+          title="Rasmni sozlash"
+          className="glass-panel icon-btn"
         >
-          <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg width="19" height="19" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -1612,48 +1647,26 @@ export default function App() {
         </button>
       </div>
 
-      {/* 1-BOSQICH: Konvert ostida "Xatni o'qish" tugmasi */}
+      {/* 1-BOSQICH: Maktubni o'qish tugmasi */}
       {stage === "ENVELOPE" && (
-        <div className={`hint-wrap ${!hintVisible ? "is-hidden" : ""}`}>
+        <div className={`hint-wrap ${hintVisible ? "" : "is-hidden"}`}>
           <button
             type="button"
-            className="glass-panel read-letter-btn"
             onClick={handleOpenLetter}
+            className="read-letter-btn"
           >
-            <span>Xatni o‘qish</span>
+            <span>Maktubni o‘qish</span>
           </button>
         </div>
       )}
 
-      {/* 3-BOSQICH: Maktub varog'i ustidagi shaffof matn va pastda javob yozish paneli */}
+      {/* 2-BOSQICH: Maktub matni va pastki javob paneli */}
       {stage === "LETTER" && (
         <div className="letter-layer">
-          <div className={`sheet-words-box ${!letterCardVisible ? "is-hidden" : ""}`}>
+          <div className={`sheet-words-box ${letterCardVisible ? "" : "is-hidden"}`}>
             <div className="letter-scroll-area">
               <div
-                style={{
-                  color: "rgba(212, 175, 55, 0.85)",
-                  fontSize: "11px",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.2em",
-                  marginBottom: "8px",
-                  fontWeight: 500,
-                  textAlign: "center",
-                  flexShrink: 0,
-                }}
-              >
-                Senga atalgan maktub
-              </div>
-              <div
-                style={{
-                  width: "40px",
-                  height: "1px",
-                  background: "rgba(212, 175, 55, 0.45)",
-                  margin: "0 auto 12px",
-                  flexShrink: 0,
-                }}
-              />
-              <div
+                ref={letterTextRef}
                 className="font-serif-romantic letter-body-text"
                 onScroll={handleLetterScroll}
               >
@@ -1662,66 +1675,60 @@ export default function App() {
             </div>
           </div>
 
-          {/* Pastki qismda javob yozish joyi va Davom etish tugmasi */}
-          <div className={`glass-panel bottom-reply-dock ${!letterCardVisible ? "is-hidden" : ""}`}>
-            <form onSubmit={handleSendReplyToTelegram}>
+          <div className={`glass-panel bottom-reply-dock ${letterCardVisible ? "" : "is-hidden"}`}>
+            <form onSubmit={handleReplySubmit}>
               <textarea
                 rows={2}
-                className="reply-textarea"
-                placeholder="Maktubga javobingizni shu yerga yozing..."
                 value={replyText}
-                onChange={(e) => {
-                  setReplyText(e.target.value);
-                  if (replyStatus.message) setReplyStatus({ type: "", message: "" });
-                }}
+                onChange={(e) => setReplyText(e.target.value)}
+                placeholder="Javob yozish ixtiyoriy..."
+                className="reply-textarea"
               />
-
-              {replyStatus.message && (
-                <div
-                  className={`reply-status-msg ${
-                    replyStatus.type === "ok" ? "reply-status-ok" : "reply-status-err"
-                  }`}
-                >
-                  {replyStatus.message}
-                </div>
-              )}
-
               <div className="reply-actions">
                 <button
                   type="submit"
-                  disabled={replySending}
+                  disabled={replySending || !replyText.trim()}
                   className="reply-send-btn"
                 >
-                  {replySending ? "Yuborilmoqda..." : "Javobni yuborish"}
+                  {replySending ? "Yuborilmoqda..." : "Javob yuborish"}
                 </button>
-
                 <button
                   type="button"
                   onClick={handleTransformToPhoto}
                   className="continue-pill-btn"
                 >
                   <span>Davom etish</span>
+                  <span>→</span>
                 </button>
               </div>
+              {replyStatus.message && (
+                <div
+                  className={`reply-status-msg ${
+                    replyStatus.type === "success" ? "reply-status-ok" : "reply-status-err"
+                  }`}
+                >
+                  {replyStatus.message}
+                </div>
+              )}
             </form>
           </div>
         </div>
       )}
 
-      {/* 4-BOSQICH: Surat shakllangandan keyingi tugmalar */}
+      {/* 3-BOSQICH: Surat shakllangandan keyingi tugmalar */}
       {stage === "PORTRAIT" && stage4Visible && (
         <div className="stage4-bar">
           <div className="glass-panel stage4-pill">
-            <span style={{ fontSize: "12.5px", color: "#cbd5e1", fontWeight: 400 }}>
+            <span style={{ fontSize: "13px", color: "#e2e8f0", fontWeight: 400 }}>
               Har bir zarracha seni eslatadi
             </span>
-            {photoCount > 1 && (
+            {totalPhotosCount > 1 && (
               <button
                 type="button"
                 onClick={handleNextPhoto}
                 className="replay-btn"
               >
-                Keyingi rasm ({(activePhotoIndex % photoCount) + 1}/{photoCount}) →
+                Keyingi rasm ({activePhotoIndex + 1}/{totalPhotosCount}) →
               </button>
             )}
             <button
@@ -1729,13 +1736,13 @@ export default function App() {
               onClick={resetToStart}
               className="replay-btn"
             >
-              Qayta ko'rish ↻
+              Qayta ko&apos;rish ↻
             </button>
           </div>
         </div>
       )}
 
-      {/* SOZLAMALAR PANELI */}
+      {/* SOZLAMALAR OYNASI (Faqat rasm kiritish) */}
       {settingsModalOpen && (
         <div
           className="modal-backdrop is-top"
@@ -1753,77 +1760,82 @@ export default function App() {
                 marginBottom: "18px",
               }}
             >
-              <h3 className="font-serif-romantic" style={{ fontSize: "17px", fontWeight: 600, color: "#f8fafc" }}>
-                Rasmlarni sozlash
+              <h3
+                className="font-serif-romantic"
+                style={{ fontSize: "19px", color: "#f8fafc", margin: 0, fontWeight: 600 }}
+              >
+                Rasmni sozlash
               </h3>
               <button
                 type="button"
                 onClick={() => setSettingsModalOpen(false)}
                 className="close-x-btn"
-                style={{ position: "static" }}
                 aria-label="Yopish"
               >
-                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M6 18L18 6M6 6l12 12"
+                  />
                 </svg>
               </button>
             </div>
 
-            <div>
-              <div className="field-group">
-                <label className="field-label">Suratlari (Chang tartib bilan yig'ib chizadi)</label>
-                <label className="upload-dropzone">
-                  <svg width="18" height="18" fill="none" stroke="#d4af37" viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="1.8"
-                      d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                    />
-                  </svg>
-                  <span>{draftPhotoName}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    style={{ display: "none" }}
-                    onChange={handlePhotoChange}
+            <div className="field-group">
+              <label className="field-label">Portret rasmlari (Chang yig&apos;ilib chizadi)</label>
+              <label className="upload-dropzone">
+                <svg width="20" height="20" fill="none" stroke="#d4af37" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="1.8"
+                    d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
                   />
-                </label>
-                <p className="field-hint">
-                  Bir nechta rasm tanlang — portret bosqichida tugma orqali tartib bilan o'tadi.
-                </p>
+                </svg>
+                <span>{draftPhotoName}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  style={{ display: "none" }}
+                  onChange={handlePhotoChange}
+                />
+              </label>
 
-                {draftPhotos.length > 0 && (
-                  <div className="photo-chip-list">
-                    {draftPhotos.map((_, idx) => (
-                      <span key={idx} className="photo-chip">
-                        <span>{idx + 1}-rasm</span>
-                        <button
-                          type="button"
-                          onClick={() => handleRemovePhoto(idx)}
-                          aria-label={`${idx + 1}-rasmni o'chirish`}
-                        >
-                          ×
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
+              {draftPhotos.length > 0 && (
+                <div className="photo-chip-list">
+                  {draftPhotos.map((_, idx) => (
+                    <span key={idx} className="photo-chip">
+                      <span>Rasm {idx + 1}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveDraftPhoto(idx)}
+                        aria-label={`Rasm ${idx + 1} ni o'chirish`}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
 
-              {settingsSavedMsg && <div className="status-banner">{settingsSavedMsg}</div>}
+              <p className="field-hint">
+                Yuz qismi yaqinroq va yorug&apos;roq tushgan rasm eng aniq chiziladi.
+              </p>
+            </div>
 
-              <div style={{ paddingTop: "6px" }}>
-                <button
-                  type="button"
-                  onClick={handleSaveSettings}
-                  className="submit-grad-btn"
-                  style={{ marginTop: 0 }}
-                >
-                  Saqlash va Boshidan Ko'rish
-                </button>
-              </div>
+            {settingsSavedMsg && <div className="status-banner">{settingsSavedMsg}</div>}
+
+            <div style={{ paddingTop: "6px" }}>
+              <button
+                type="button"
+                onClick={handleSaveSettings}
+                className="submit-grad-btn"
+              >
+                Saqlash
+              </button>
             </div>
           </div>
         </div>
