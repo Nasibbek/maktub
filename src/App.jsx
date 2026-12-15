@@ -665,7 +665,7 @@ export default function App() {
   const [letterCardVisible, setLetterCardVisible] = useState(false);
   const [stage4Visible, setStage4Visible] = useState(false);
 
-  const letterScrollProgressRef = useRef(0);
+  const letterScrollOffsetRef = useRef(0);
 
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
   const activePhotoIndexRef = useRef(0);
@@ -840,14 +840,14 @@ export default function App() {
     function fillLetterSheetTargets() {
       const isMobile = width < 640;
       const cx = width * 0.5;
-      const cy = isMobile ? height * 0.41 : height * 0.42;
+      const top = isMobile ? 54 : 58;
 
       const sheetW = isMobile ? Math.min(width * 0.94, 460) : Math.min(width * 0.9, 530);
-      const sheetH = isMobile ? Math.min(height * 0.68, 560) : Math.min(height * 0.68, 590);
+      const sheetH = isMobile ? Math.max(height * 1.15, 760) : Math.max(height * 1.12, 740);
+      const cy = top + sheetH * 0.5;
       const left = cx - sheetW * 0.5;
       const right = cx + sheetW * 0.5;
-      const top = cy - sheetH * 0.5;
-      const bottom = cy + sheetH * 0.5;
+      const bottom = top + sheetH;
       const foldSize = Math.min(sheetW * 0.1, 42);
       sheetBounds = { left, right, top, bottom, foldSize, active: true };
 
@@ -1222,9 +1222,7 @@ export default function App() {
       const ptrX = pointer.x;
       const ptrY = pointer.y;
       const isLetterStage = stageRef.current === "LETTER" && sheetBounds.active;
-      const scrollStretchPx = isLetterStage
-        ? letterScrollProgressRef.current * Math.min(height * 0.24, 155)
-        : 0;
+      const scrollShiftY = isLetterStage ? letterScrollOffsetRef.current : 0;
 
       for (let i = 0; i < activeParticleCount; i++) {
         let x = px[i];
@@ -1232,11 +1230,7 @@ export default function App() {
         let vx = pvx[i];
         let vy = pvy[i];
 
-        let targetY = pty[i];
-        if (scrollStretchPx > 0) {
-          const ny = Math.max(0, Math.min(1.15, pSheetNormY[i]));
-          targetY += ny * scrollStretchPx;
-        }
+        const targetY = pty[i] - scrollShiftY;
 
         const dx = ptx[i] - x;
         const dy = targetY - y;
@@ -1343,7 +1337,7 @@ export default function App() {
     setHintVisible(false);
     setReplyStatus({ type: "", message: "" });
     setLetterCardVisible(false);
-    letterScrollProgressRef.current = 0;
+    letterScrollOffsetRef.current = 0;
 
     setStage("LETTER");
     stageRef.current = "LETTER";
@@ -1355,14 +1349,7 @@ export default function App() {
   };
 
   const handleLetterScroll = (e) => {
-    const el = e.currentTarget;
-    const maxScroll = el.scrollHeight - el.clientHeight;
-    if (maxScroll <= 0) {
-      letterScrollProgressRef.current = 0;
-      return;
-    }
-    const ratio = Math.max(0, Math.min(1, el.scrollTop / maxScroll));
-    letterScrollProgressRef.current = ratio;
+    letterScrollOffsetRef.current = e.currentTarget.scrollTop;
   };
 
   const handleCanvasClick = () => {
@@ -1466,7 +1453,7 @@ export default function App() {
     setLetterCardVisible(false);
     setActivePhotoIndex(0);
     activePhotoIndexRef.current = 0;
-    letterScrollProgressRef.current = 0;
+    letterScrollOffsetRef.current = 0;
     setReplyStatus({ type: "", message: "" });
 
     setStage("ENVELOPE");
